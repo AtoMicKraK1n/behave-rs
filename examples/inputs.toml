@@ -1,0 +1,20 @@
+# One [[case]] is one execution of the target binary.
+# `argv` does not include the program name.
+
+[[case]]
+name = "baseline"
+argv = []
+
+[[case]]
+name = "sync"
+argv = ["--sync"]
+stdin = ""
+
+[case.env]
+MODE = "on"
+
+[[case.files]]
+path = "app.conf"
+contents = """
+mode = "sync"
+"""
