@@ -4,10 +4,23 @@ version = "0.1.0"
 edition = "2024"
 description = "Linux x86_64 behavioral RE scaffold: syscall traces under several inputs, then invariant vs conditional behavior."
 readme = "README.md"
+default-run = "behave"
 
 [[bin]]
 name = "behave"
 path = "src/main.rs"
+
+[[bin]]
+name = "file_rw"
+path = "probes/file_rw.rs"
+
+[[bin]]
+name = "connect_sync"
+path = "probes/connect_sync.rs"
+
+[[bin]]
+name = "fork_exec"
+path = "probes/fork_exec.rs"
 
 [dependencies]
 anyhow = "1.0.105"

@@ -1,8 +1,9 @@
 //! Behavioral RE tool described in `Behavioral RE Tool: Minimal Project Scope`.
 //!
 //! Phase 1 locks the trace shape, syscall map, normalization, successive event
-//! graph, and invariant/conditional classification. `run` still stops before
-//! tracing, sandboxing, or writing a report.
+//! graph, and invariant/conditional classification. Phase 2 adds profile
+//! building, report writing, and `trace_case`. `run` still stops before calling
+//! them.
 
 mod cli;
 mod diff;
@@ -11,15 +12,17 @@ mod inputs;
 mod model;
 mod report;
 mod sandbox;
+mod trace_run;
 mod tracer;
 
 pub use cli::Cli;
-pub use diff::{CaseBehavior, Finding, InputDifference, classify};
+pub use diff::{CaseBehavior, Finding, InputDifference, case_behavior, classify};
 pub use events::{Endpoint, Event, NormalizedRun, normalize};
 pub use inputs::{InputCase, InputFile, Inputs};
-pub use model::{Capability, EventEdge, EventGraph, Profile};
-pub use report::{Report, ReportPaths, RunProfile, report_paths};
+pub use model::{Capability, EventEdge, EventGraph, Profile, profile_from_trace};
+pub use report::{Report, ReportPaths, RunProfile, report_paths, write_report};
 pub use sandbox::{SandboxBackend, SandboxPlan, select_backend};
+pub use trace_run::trace_case;
 pub use tracer::{
     AT_FDCWD, CLONE_FILES, RawSyscall, SyscallDetail, SyscallKind, Trace, format_ipv4, format_ipv6,
     format_unix, shares_files, syscall_kind,

@@ -8,7 +8,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
-use crate::events::Event;
+use crate::events::{Event, normalize};
+use crate::tracer::Trace;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub enum Capability {
@@ -48,11 +49,21 @@ pub struct Profile {
     pub graph: EventGraph,
 }
 
+/// One `normalize` call: resource sets plus a successive event graph.
+pub fn profile_from_trace(trace: &Trace) -> Profile {
+    let normalized = normalize(trace);
+    Profile {
+        resources: normalized.resources,
+        graph: EventGraph::successive(normalized.events),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::path::PathBuf;
 
     use super::*;
+    use crate::tracer::{AT_FDCWD, SyscallDetail, SyscallKind, Trace};
 
     fn read(path: &str) -> Event {
         Event::FileRead {
@@ -96,5 +107,80 @@ mod tests {
                 after: 1
             }]
         );
+    }
+
+    fn raw(detail: SyscallDetail) -> crate::tracer::RawSyscall {
+        let kind = match &detail {
+            SyscallDetail::Openat { .. } => SyscallKind::Openat,
+            SyscallDetail::Read { .. } => SyscallKind::Read,
+            SyscallDetail::Write { .. } => SyscallKind::Write,
+            _ => unreachable!(),
+        };
+        crate::tracer::RawSyscall {
+            pid: 1,
+            number: 0,
+            kind,
+            detail,
+        }
+    }
+
+    #[test]
+    fn empty_trace_has_no_resources_or_edges() {
+        let profile = profile_from_trace(&Trace {
+            root_pid: 1,
+            syscalls: vec![],
+        });
+        assert!(profile.resources.is_empty());
+        assert!(profile.graph.nodes.is_empty());
+        assert!(profile.graph.edges.is_empty());
+    }
+
+    #[test]
+    fn one_event_has_no_edge() {
+        let profile = profile_from_trace(&Trace {
+            root_pid: 1,
+            syscalls: vec![
+                raw(SyscallDetail::Openat {
+                    dirfd: AT_FDCWD,
+                    path: PathBuf::from("cfg"),
+                    flags: 0,
+                    newfd: 3,
+                }),
+                raw(SyscallDetail::Read { fd: 3 }),
+            ],
+        });
+        assert_eq!(profile.graph.nodes, vec![read("cfg")]);
+        assert!(profile.graph.edges.is_empty());
+    }
+
+    #[test]
+    fn two_events_have_one_successive_edge() {
+        let profile = profile_from_trace(&Trace {
+            root_pid: 1,
+            syscalls: vec![
+                raw(SyscallDetail::Openat {
+                    dirfd: AT_FDCWD,
+                    path: PathBuf::from("cfg"),
+                    flags: 0,
+                    newfd: 3,
+                }),
+                raw(SyscallDetail::Read { fd: 3 }),
+                raw(SyscallDetail::Openat {
+                    dirfd: AT_FDCWD,
+                    path: PathBuf::from("out"),
+                    flags: 0,
+                    newfd: 4,
+                }),
+                raw(SyscallDetail::Write { fd: 4 }),
+            ],
+        });
+        assert_eq!(
+            profile.graph.edges,
+            vec![EventEdge {
+                before: 0,
+                after: 1
+            }]
+        );
+        assert_eq!(profile.graph.nodes.len(), 2);
     }
 }

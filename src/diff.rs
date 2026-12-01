@@ -9,8 +9,9 @@ use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
 
-use crate::events::Event;
+use crate::events::{Event, normalize};
 use crate::inputs::InputCase;
+use crate::tracer::Trace;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct InputDifference {
@@ -35,6 +36,14 @@ pub enum Finding {
 pub struct CaseBehavior {
     pub case: InputCase,
     pub events: BTreeSet<Event>,
+}
+
+/// Events from one trace, as a set. Repeated events count once.
+pub fn case_behavior(case: &InputCase, trace: &Trace) -> CaseBehavior {
+    CaseBehavior {
+        case: case.clone(),
+        events: normalize(trace).events.into_iter().collect(),
+    }
 }
 
 pub fn classify(cases: &[CaseBehavior]) -> Vec<Finding> {
@@ -208,6 +217,35 @@ mod tests {
         Event::NetConnect {
             addr: "10.0.0.5:8080".into(),
         }
+    }
+
+    #[test]
+    fn repeated_event_is_stored_once() {
+        use crate::tracer::{AT_FDCWD, RawSyscall, SyscallDetail, SyscallKind, Trace};
+        let read = RawSyscall {
+            pid: 1,
+            number: 0,
+            kind: SyscallKind::Read,
+            detail: SyscallDetail::Read { fd: 3 },
+        };
+        let open = RawSyscall {
+            pid: 1,
+            number: 257,
+            kind: SyscallKind::Openat,
+            detail: SyscallDetail::Openat {
+                dirfd: AT_FDCWD,
+                path: PathBuf::from("cfg"),
+                flags: 0,
+                newfd: 3,
+            },
+        };
+        let trace = Trace {
+            root_pid: 1,
+            syscalls: vec![open, read.clone(), read],
+        };
+        let behavior = case_behavior(&plain("once", &[]), &trace);
+        assert_eq!(behavior.events.len(), 1);
+        assert_eq!(behavior.case.name, "once");
     }
 
     #[test]

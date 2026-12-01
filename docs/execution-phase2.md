@@ -1,5 +1,7 @@
 # Phase 2 execution
 
+Status: carried out. `run` still returns the scaffold error.
+
 One person owns both tracks. Do the Behavior section first. It only needs hand-built `Trace` values. Then do Runtime. Do not change `normalize`, `classify`, `syscall_kind`, the address formatters, `shares_files`, `select_backend`, or `report_paths`. Do not replace the scaffold `bail` in `run`. That is Phase 3.
 
 Phase 2 is done when `cargo test` passes, including the three probe tests, and `behave` still exits with the scaffold error.
