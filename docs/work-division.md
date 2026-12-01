@@ -10,7 +10,7 @@ Review together at the end of each phase before starting the next one.
 
 Do this together, first. It is short and it blocks both tracks.
 
-1. Assign Runtime and Behavior.
+1. Assign Runtime and Behavior. One person owns both tracks.
 2. Event graph: each edge is only the next normalized event in that run. Resources stay sets. Do not store every earlier/later pair.
 3. Conditional rule: a behavior present in every case is invariant. A behavior present in a proper subset is conditional. The trigger text is the argv, env, stdin, or config fields that are shared by the cases that have it and differ in the cases that do not. No statistical model.
 4. Processes: follow `fork`, `clone`, and `execve`. A thread shares the parent's fd table. A forked child gets its own copy. `execve` keeps that process's fd table.

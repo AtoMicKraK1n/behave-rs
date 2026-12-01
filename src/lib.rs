@@ -1,8 +1,8 @@
-//! Scaffold for the behavioral RE tool described in
-//! `Behavioral RE Tool: Minimal Project Scope`.
+//! Behavioral RE tool described in `Behavioral RE Tool: Minimal Project Scope`.
 //!
-//! The pipeline is intentionally not implemented. This crate locks the module
-//! boundaries, the event vocabulary, the input-file schema, and the `behave` CLI.
+//! Phase 1 locks the trace shape, syscall map, normalization, successive event
+//! graph, and invariant/conditional classification. `run` still stops before
+//! tracing, sandboxing, or writing a report.
 
 mod cli;
 mod diff;
@@ -14,13 +14,16 @@ mod sandbox;
 mod tracer;
 
 pub use cli::Cli;
-pub use diff::{Finding, InputDifference};
-pub use events::{Endpoint, Event, FdTable};
+pub use diff::{CaseBehavior, Finding, InputDifference, classify};
+pub use events::{Endpoint, Event, NormalizedRun, normalize};
 pub use inputs::{InputCase, InputFile, Inputs};
 pub use model::{Capability, EventEdge, EventGraph, Profile};
-pub use report::{Report, RunProfile};
-pub use sandbox::{SandboxBackend, SandboxPlan};
-pub use tracer::{RawSyscall, SyscallArg, Trace};
+pub use report::{Report, ReportPaths, RunProfile, report_paths};
+pub use sandbox::{SandboxBackend, SandboxPlan, select_backend};
+pub use tracer::{
+    AT_FDCWD, CLONE_FILES, RawSyscall, SyscallDetail, SyscallKind, Trace, format_ipv4, format_ipv6,
+    format_unix, shares_files, syscall_kind,
+};
 
 use std::path::PathBuf;
 
