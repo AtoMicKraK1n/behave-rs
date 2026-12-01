@@ -1,0 +1,11 @@
+[[case]]
+name = "create_archive"
+argv = ["-czf", "backup.tar.gz", "data/"]
+
+[[case.files]]
+path = "data/notes.txt"
+contents = "My test document."
+
+[[case.files]]
+path = "data/config.txt"
+contents = "mode = production"

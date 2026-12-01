@@ -1,0 +1,26 @@
+digraph behavior {
+  subgraph cluster_0 {
+    n0_0 [label="FileRead /lib64/libgcc_s.so.1"];
+    n0_1 [label="FileRead /lib64/libc.so.6"];
+    n0_2 [label="FileRead /proc/self/maps"];
+    n0_3 [label="FileRead /proc/self/maps"];
+    n0_4 [label="FileRead /proc/self/maps"];
+    n0_0 -> n0_1;
+    n0_1 -> n0_2;
+    n0_2 -> n0_3;
+    n0_3 -> n0_4;
+  }
+  subgraph cluster_1 {
+    n1_0 [label="FileRead /lib64/libgcc_s.so.1"];
+    n1_1 [label="FileRead /lib64/libc.so.6"];
+    n1_2 [label="FileRead /proc/self/maps"];
+    n1_3 [label="FileRead /proc/self/maps"];
+    n1_4 [label="FileRead /proc/self/maps"];
+    n1_5 [label="NetConnect 10.0.0.5:8080"];
+    n1_0 -> n1_1;
+    n1_1 -> n1_2;
+    n1_2 -> n1_3;
+    n1_3 -> n1_4;
+    n1_4 -> n1_5;
+  }
+}

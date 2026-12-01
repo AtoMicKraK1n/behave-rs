@@ -2,8 +2,8 @@
 //!
 //! Phase 1 locks the trace shape, syscall map, normalization, successive event
 //! graph, and invariant/conditional classification. Phase 2 adds profile
-//! building, report writing, and `trace_case`. `run` still stops before calling
-//! them.
+//! building, report writing, and `trace_case`. `run` traces each input case,
+//! diffs them once, and writes the report.
 
 mod cli;
 mod diff;
@@ -52,18 +52,33 @@ impl From<Cli> for RunRequest {
     }
 }
 
-/// Load and check the input file, then stop.
+/// Trace every input case, diff the runs once, and write the report.
 ///
-/// Tracing, normalization, the behavior model, differential analysis, and
-/// report writers are not implemented.
+/// A failed case returns before any report file is written.
 pub fn run(request: RunRequest) -> Result<Report> {
     if !request.binary.is_file() {
         bail!("target is not a file: {}", request.binary.display());
     }
     let inputs = inputs::load(&request.inputs)
         .with_context(|| format!("load inputs {}", request.inputs.display()))?;
-    let _ = (inputs, request.out_dir, request.dot);
-    bail!(
-        "scaffold only: tracer, normalization, behavior model, differential analysis, and report writers are not implemented"
-    )
+
+    let mut runs = Vec::with_capacity(inputs.case.len());
+    let mut behaviors = Vec::with_capacity(inputs.case.len());
+    for case in &inputs.case {
+        let trace = trace_case(&request.binary, case)
+            .with_context(|| format!("trace case {}", case.name))?;
+        runs.push(report::RunProfile {
+            case_name: case.name.clone(),
+            profile: profile_from_trace(&trace),
+        });
+        behaviors.push(case_behavior(case, &trace));
+    }
+
+    let report = Report {
+        target: request.binary,
+        runs,
+        findings: classify(&behaviors),
+    };
+    write_report(&report, &request.out_dir, request.dot)?;
+    Ok(report)
 }

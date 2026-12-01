@@ -1,0 +1,565 @@
+{
+  "target": "/usr/bin/tar",
+  "runs": [
+    {
+      "case_name": "create_archive",
+      "profile": {
+        "resources": {
+          "Filesystem": [
+            "/etc/group",
+            "/etc/nsswitch.conf",
+            "/etc/passwd",
+            "/lib64/libacl.so.1",
+            "/lib64/libc.so.6",
+            "/lib64/libgcc_s.so.1",
+            "/lib64/libm.so.6",
+            "/lib64/libnss_systemd.so.2",
+            "/lib64/libpcre2-8.so.0",
+            "/lib64/libselinux.so.1",
+            "/lib64/libtinfo.so.6",
+            "/proc/sys/kernel/random/boot_id",
+            "data/config.txt",
+            "data/notes.txt"
+          ],
+          "Network": [
+            "unix:/run/systemd/userdb/io.systemd.DropIn",
+            "unix:/run/systemd/userdb/io.systemd.DynamicUser",
+            "unix:/run/systemd/userdb/io.systemd.Home",
+            "unix:/run/systemd/userdb/io.systemd.Machine",
+            "unix:/run/systemd/userdb/org.gnome.DisplayManager"
+          ],
+          "Process": [
+            "/bin/sh",
+            "/usr/bin/gzip",
+            "spawn"
+          ]
+        },
+        "graph": {
+          "nodes": [
+            {
+              "FileRead": {
+                "path": "/lib64/libacl.so.1"
+              }
+            },
+            {
+              "FileRead": {
+                "path": "/lib64/libselinux.so.1"
+              }
+            },
+            {
+              "FileRead": {
+                "path": "/lib64/libc.so.6"
+              }
+            },
+            {
+              "FileRead": {
+                "path": "/lib64/libpcre2-8.so.0"
+              }
+            },
+            {
+              "FileRead": {
+                "path": "/lib64/libgcc_s.so.1"
+              }
+            },
+            "Spawn",
+            {
+              "Exec": {
+                "path": "/bin/sh",
+                "argv": [
+                  "/bin/sh",
+                  "-c",
+                  "gzip"
+                ]
+              }
+            },
+            {
+              "FileRead": {
+                "path": "/etc/nsswitch.conf"
+              }
+            },
+            {
+              "FileRead": {
+                "path": "/etc/nsswitch.conf"
+              }
+            },
+            {
+              "FileRead": {
+                "path": "/etc/passwd"
+              }
+            },
+            {
+              "FileRead": {
+                "path": "/lib64/libtinfo.so.6"
+              }
+            },
+            {
+              "FileRead": {
+                "path": "/etc/group"
+              }
+            },
+            {
+              "FileRead": {
+                "path": "/lib64/libc.so.6"
+              }
+            },
+            {
+              "FileRead": {
+                "path": "/lib64/libnss_systemd.so.2"
+              }
+            },
+            {
+              "FileRead": {
+                "path": "/lib64/libm.so.6"
+              }
+            },
+            {
+              "NetConnect": {
+                "addr": "unix:/run/systemd/userdb/org.gnome.DisplayManager"
+              }
+            },
+            {
+              "NetConnect": {
+                "addr": "unix:/run/systemd/userdb/io.systemd.Machine"
+              }
+            },
+            {
+              "NetConnect": {
+                "addr": "unix:/run/systemd/userdb/io.systemd.Home"
+              }
+            },
+            {
+              "NetConnect": {
+                "addr": "unix:/run/systemd/userdb/io.systemd.DropIn"
+              }
+            },
+            {
+              "NetConnect": {
+                "addr": "unix:/run/systemd/userdb/io.systemd.DynamicUser"
+              }
+            },
+            {
+              "FileRead": {
+                "path": "/proc/sys/kernel/random/boot_id"
+              }
+            },
+            {
+              "FileRead": {
+                "path": "/proc/sys/kernel/random/boot_id"
+              }
+            },
+            {
+              "FileRead": {
+                "path": "/etc/nsswitch.conf"
+              }
+            },
+            {
+              "FileRead": {
+                "path": "/etc/nsswitch.conf"
+              }
+            },
+            {
+              "FileRead": {
+                "path": "/etc/passwd"
+              }
+            },
+            {
+              "Exec": {
+                "path": "/usr/bin/gzip",
+                "argv": [
+                  "gzip"
+                ]
+              }
+            },
+            {
+              "FileRead": {
+                "path": "/lib64/libc.so.6"
+              }
+            },
+            {
+              "FileRead": {
+                "path": "/etc/group"
+              }
+            },
+            {
+              "NetConnect": {
+                "addr": "unix:/run/systemd/userdb/org.gnome.DisplayManager"
+              }
+            },
+            {
+              "NetConnect": {
+                "addr": "unix:/run/systemd/userdb/io.systemd.Machine"
+              }
+            },
+            {
+              "NetConnect": {
+                "addr": "unix:/run/systemd/userdb/io.systemd.Home"
+              }
+            },
+            {
+              "NetConnect": {
+                "addr": "unix:/run/systemd/userdb/io.systemd.DropIn"
+              }
+            },
+            {
+              "NetConnect": {
+                "addr": "unix:/run/systemd/userdb/io.systemd.DynamicUser"
+              }
+            },
+            {
+              "FileRead": {
+                "path": "data/config.txt"
+              }
+            },
+            {
+              "FileRead": {
+                "path": "data/notes.txt"
+              }
+            }
+          ],
+          "edges": [
+            {
+              "before": 0,
+              "after": 1
+            },
+            {
+              "before": 1,
+              "after": 2
+            },
+            {
+              "before": 2,
+              "after": 3
+            },
+            {
+              "before": 3,
+              "after": 4
+            },
+            {
+              "before": 4,
+              "after": 5
+            },
+            {
+              "before": 5,
+              "after": 6
+            },
+            {
+              "before": 6,
+              "after": 7
+            },
+            {
+              "before": 7,
+              "after": 8
+            },
+            {
+              "before": 8,
+              "after": 9
+            },
+            {
+              "before": 9,
+              "after": 10
+            },
+            {
+              "before": 10,
+              "after": 11
+            },
+            {
+              "before": 11,
+              "after": 12
+            },
+            {
+              "before": 12,
+              "after": 13
+            },
+            {
+              "before": 13,
+              "after": 14
+            },
+            {
+              "before": 14,
+              "after": 15
+            },
+            {
+              "before": 15,
+              "after": 16
+            },
+            {
+              "before": 16,
+              "after": 17
+            },
+            {
+              "before": 17,
+              "after": 18
+            },
+            {
+              "before": 18,
+              "after": 19
+            },
+            {
+              "before": 19,
+              "after": 20
+            },
+            {
+              "before": 20,
+              "after": 21
+            },
+            {
+              "before": 21,
+              "after": 22
+            },
+            {
+              "before": 22,
+              "after": 23
+            },
+            {
+              "before": 23,
+              "after": 24
+            },
+            {
+              "before": 24,
+              "after": 25
+            },
+            {
+              "before": 25,
+              "after": 26
+            },
+            {
+              "before": 26,
+              "after": 27
+            },
+            {
+              "before": 27,
+              "after": 28
+            },
+            {
+              "before": 28,
+              "after": 29
+            },
+            {
+              "before": 29,
+              "after": 30
+            },
+            {
+              "before": 30,
+              "after": 31
+            },
+            {
+              "before": 31,
+              "after": 32
+            },
+            {
+              "before": 32,
+              "after": 33
+            },
+            {
+              "before": 33,
+              "after": 34
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "findings": [
+    {
+      "Invariant": {
+        "behavior": {
+          "FileRead": {
+            "path": "/etc/group"
+          }
+        }
+      }
+    },
+    {
+      "Invariant": {
+        "behavior": {
+          "FileRead": {
+            "path": "/etc/nsswitch.conf"
+          }
+        }
+      }
+    },
+    {
+      "Invariant": {
+        "behavior": {
+          "FileRead": {
+            "path": "/etc/passwd"
+          }
+        }
+      }
+    },
+    {
+      "Invariant": {
+        "behavior": {
+          "FileRead": {
+            "path": "/lib64/libacl.so.1"
+          }
+        }
+      }
+    },
+    {
+      "Invariant": {
+        "behavior": {
+          "FileRead": {
+            "path": "/lib64/libc.so.6"
+          }
+        }
+      }
+    },
+    {
+      "Invariant": {
+        "behavior": {
+          "FileRead": {
+            "path": "/lib64/libgcc_s.so.1"
+          }
+        }
+      }
+    },
+    {
+      "Invariant": {
+        "behavior": {
+          "FileRead": {
+            "path": "/lib64/libm.so.6"
+          }
+        }
+      }
+    },
+    {
+      "Invariant": {
+        "behavior": {
+          "FileRead": {
+            "path": "/lib64/libnss_systemd.so.2"
+          }
+        }
+      }
+    },
+    {
+      "Invariant": {
+        "behavior": {
+          "FileRead": {
+            "path": "/lib64/libpcre2-8.so.0"
+          }
+        }
+      }
+    },
+    {
+      "Invariant": {
+        "behavior": {
+          "FileRead": {
+            "path": "/lib64/libselinux.so.1"
+          }
+        }
+      }
+    },
+    {
+      "Invariant": {
+        "behavior": {
+          "FileRead": {
+            "path": "/lib64/libtinfo.so.6"
+          }
+        }
+      }
+    },
+    {
+      "Invariant": {
+        "behavior": {
+          "FileRead": {
+            "path": "/proc/sys/kernel/random/boot_id"
+          }
+        }
+      }
+    },
+    {
+      "Invariant": {
+        "behavior": {
+          "FileRead": {
+            "path": "data/config.txt"
+          }
+        }
+      }
+    },
+    {
+      "Invariant": {
+        "behavior": {
+          "FileRead": {
+            "path": "data/notes.txt"
+          }
+        }
+      }
+    },
+    {
+      "Invariant": {
+        "behavior": {
+          "NetConnect": {
+            "addr": "unix:/run/systemd/userdb/io.systemd.DropIn"
+          }
+        }
+      }
+    },
+    {
+      "Invariant": {
+        "behavior": {
+          "NetConnect": {
+            "addr": "unix:/run/systemd/userdb/io.systemd.DynamicUser"
+          }
+        }
+      }
+    },
+    {
+      "Invariant": {
+        "behavior": {
+          "NetConnect": {
+            "addr": "unix:/run/systemd/userdb/io.systemd.Home"
+          }
+        }
+      }
+    },
+    {
+      "Invariant": {
+        "behavior": {
+          "NetConnect": {
+            "addr": "unix:/run/systemd/userdb/io.systemd.Machine"
+          }
+        }
+      }
+    },
+    {
+      "Invariant": {
+        "behavior": {
+          "NetConnect": {
+            "addr": "unix:/run/systemd/userdb/org.gnome.DisplayManager"
+          }
+        }
+      }
+    },
+    {
+      "Invariant": {
+        "behavior": {
+          "Exec": {
+            "path": "/bin/sh",
+            "argv": [
+              "/bin/sh",
+              "-c",
+              "gzip"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "Invariant": {
+        "behavior": {
+          "Exec": {
+            "path": "/usr/bin/gzip",
+            "argv": [
+              "gzip"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "Invariant": {
+        "behavior": "Spawn"
+      }
+    }
+  ]
+}

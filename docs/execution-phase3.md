@@ -1,5 +1,7 @@
 # Phase 3 execution
 
+Status: carried out. `behave` writes the report.
+
 Wire `run`. Do not change `normalize`, `classify`, `syscall_kind`, the event enum, or the sandbox tools. `trace_case` already waits only for its own pids.
 
 Phase 3 is done when `cargo test` passes with the default thread count, and `behave ./probe --inputs inputs.toml` writes a report instead of the scaffold error.
