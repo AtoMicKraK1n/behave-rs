@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use behavioral_re::{Event, Finding, Report, RunRequest, run};
 
@@ -50,6 +50,7 @@ contents = "hi"
         inputs,
         out_dir: dir.join("out"),
         dot: false,
+        timeout: Duration::from_secs(60),
     })
     .unwrap();
     let read = PathBuf::from("in.txt");
@@ -97,6 +98,7 @@ argv = ["--sync"]
         inputs,
         out_dir: dir.join("out"),
         dot: false,
+        timeout: Duration::from_secs(60),
     })
     .unwrap();
     let connect = report.findings.iter().find(|finding| {
@@ -132,6 +134,7 @@ name = "run"
         inputs,
         out_dir: dir.join("out"),
         dot: true,
+        timeout: Duration::from_secs(60),
     })
     .unwrap();
     assert!(

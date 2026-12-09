@@ -13,7 +13,7 @@ use std::os::unix::ffi::OsStrExt;
 use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::thread;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result, bail};
 use nix::errno::Errno;
@@ -46,7 +46,18 @@ const OPTIONS: Options = Options::PTRACE_O_TRACESYSGOOD
     .union(Options::PTRACE_O_TRACEEXEC)
     .union(Options::PTRACE_O_EXITKILL);
 
+/// Default per-case timeout. Zero disables it.
+pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(60);
+
 pub fn trace_case(binary: &Path, case: &InputCase) -> Result<Trace> {
+    trace_case_with_timeout(binary, case, DEFAULT_TIMEOUT)
+}
+
+pub fn trace_case_with_timeout(
+    binary: &Path,
+    case: &InputCase,
+    timeout: Duration,
+) -> Result<Trace> {
     let binary = binary
         .canonicalize()
         .with_context(|| format!("target {}", binary.display()))?;
@@ -56,7 +67,7 @@ pub fn trace_case(binary: &Path, case: &InputCase) -> Result<Trace> {
     for file in &case.files {
         plant(&work, file.path.as_str(), file.contents.as_bytes())?;
     }
-    let (root, syscalls) = spawn_and_trace(&binary, case, &work, backend)?;
+    let (root, syscalls) = spawn_and_trace(&binary, case, &work, backend, timeout)?;
     Ok(Trace {
         root_pid: root,
         syscalls,
@@ -120,6 +131,7 @@ fn spawn_and_trace(
     case: &InputCase,
     work: &Path,
     backend: SandboxBackend,
+    timeout: Duration,
 ) -> Result<(i32, Vec<RawSyscall>)> {
     let wrapper_name = match backend {
         SandboxBackend::Bwrap => "bwrap",
@@ -166,7 +178,7 @@ fn spawn_and_trace(
                     unsafe { libc::close(stdin_write) };
                 })
             });
-            let result = follow(child, binary);
+            let result = follow(child, binary, timeout);
             if let Some(handle) = writer {
                 let _ = handle.join();
             }
@@ -224,25 +236,40 @@ fn run_child(
     unsafe { libc::_exit(127) }
 }
 
-fn follow(root: Pid, target: &Path) -> Result<Vec<RawSyscall>> {
+fn follow(root: Pid, target: &Path, timeout: Duration) -> Result<Vec<RawSyscall>> {
     let mut alive = HashSet::from([root.as_raw()]);
     let mut recording = HashSet::new();
     let mut expecting_exit: HashMap<i32, bool> = HashMap::new();
     let mut pending_exec: HashMap<i32, RawSyscall> = HashMap::new();
     let mut syscalls = Vec::new();
     let mut steps = 0u32;
+    let deadline = (!timeout.is_zero()).then(|| Instant::now() + timeout);
+    let mut timed_out = false;
+    let mut grace_deadline = None::<Instant>;
 
     loop {
         if alive.is_empty() {
             break;
         }
-        steps += 1;
-        if steps > MAX_STOPS {
-            bail!("trace exceeded {MAX_STOPS} stops");
+        let now = Instant::now();
+        if grace_deadline.is_some_and(|limit| now >= limit) {
+            break;
+        }
+        if grace_deadline.is_none() && deadline.is_some_and(|limit| now >= limit) {
+            timed_out = true;
+            grace_deadline = Some(now + Duration::from_secs(2));
+            kill_tracees(&alive);
         }
         let Some(status) = wait_traced(&alive)? else {
             break;
         };
+        if matches!(&status, WaitStatus::StillAlive) {
+            continue;
+        }
+        steps += 1;
+        if steps > MAX_STOPS {
+            bail!("trace exceeded {MAX_STOPS} stops");
+        }
         match status {
             WaitStatus::Exited(pid, _) | WaitStatus::Signaled(pid, _, _) => {
                 let id = pid.as_raw();
@@ -278,7 +305,17 @@ fn follow(root: Pid, target: &Path) -> Result<Vec<RawSyscall>> {
             _ => {}
         }
     }
+    if timed_out {
+        bail!("trace timed out after {}s", timeout.as_secs());
+    }
     Ok(syscalls)
+}
+
+/// SIGKILL every tracee still alive after the deadline.
+fn kill_tracees(alive: &HashSet<i32>) {
+    for pid in alive {
+        unsafe { libc::kill(*pid, libc::SIGKILL) };
+    }
 }
 
 /// Wait for a stop or exit of a pid this trace owns.
@@ -290,6 +327,7 @@ fn wait_traced(alive: &HashSet<i32>) -> Result<Option<WaitStatus>> {
     if alive.is_empty() {
         return Ok(None);
     }
+    let poll_deadline = Instant::now() + Duration::from_millis(20);
     loop {
         let mut running = false;
         for id in alive.iter().copied().collect::<Vec<_>>() {
@@ -303,6 +341,10 @@ fn wait_traced(alive: &HashSet<i32>) -> Result<Option<WaitStatus>> {
         }
         if !running {
             return Ok(None);
+        }
+        // Return to the caller periodically so it can enforce the deadline.
+        if Instant::now() >= poll_deadline {
+            return Ok(Some(WaitStatus::StillAlive));
         }
         thread::sleep(Duration::from_micros(200));
     }

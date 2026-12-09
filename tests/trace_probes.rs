@@ -1,7 +1,8 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use std::time::{Duration, Instant};
 
-use behavioral_re::{Event, InputCase, InputFile, normalize, trace_case};
+use behavioral_re::{Event, InputCase, InputFile, normalize, trace_case, trace_case_with_timeout};
 
 fn case(argv: &[&str], files: Vec<InputFile>) -> InputCase {
     InputCase {
@@ -127,4 +128,22 @@ fn stdin_is_closed_when_the_target_does_not_read_it() {
         }),
         "events: {events:?}"
     );
+}
+
+#[test]
+fn a_hung_case_times_out() {
+    let start = Instant::now();
+    let result = trace_case_with_timeout(
+        PathBuf::from(env!("CARGO_BIN_EXE_sleeper")).as_path(),
+        &case(&[], vec![]),
+        Duration::from_secs(1),
+    );
+    assert!(result.is_err(), "expected a timeout error");
+    assert!(
+        start.elapsed() < Duration::from_secs(10),
+        "timeout took {:?}",
+        start.elapsed()
+    );
+    let error = result.unwrap_err().to_string();
+    assert!(error.contains("timed out"), "error: {error}");
 }
