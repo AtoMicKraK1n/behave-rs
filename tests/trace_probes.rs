@@ -13,6 +13,16 @@ fn case(argv: &[&str], files: Vec<InputFile>) -> InputCase {
     }
 }
 
+fn stdin_case(argv: &[&str], stdin: String, files: Vec<InputFile>) -> InputCase {
+    InputCase {
+        name: "stdin".into(),
+        argv: argv.iter().map(|arg| (*arg).to_string()).collect(),
+        env: BTreeMap::new(),
+        stdin: Some(stdin),
+        files,
+    }
+}
+
 #[test]
 fn file_rw_reads_and_writes() {
     let trace = trace_case(
@@ -66,6 +76,54 @@ fn fork_exec_spawns_sh() {
         events.iter().any(|event| match event {
             Event::Exec { path, .. } => path.ends_with("sh"),
             _ => false,
+        }),
+        "events: {events:?}"
+    );
+}
+
+#[test]
+fn stdin_larger_than_the_pipe_buffer_is_delivered() {
+    const LEN: usize = 256 * 1024;
+    let expected = LEN.to_string();
+    let trace = trace_case(
+        PathBuf::from(env!("CARGO_BIN_EXE_stdin_sink")).as_path(),
+        &stdin_case(&[expected.as_str()], "x".repeat(LEN), vec![]),
+    )
+    .unwrap();
+    let events = normalize(&trace).events;
+    assert!(
+        events.contains(&Event::FileWrite {
+            path: PathBuf::from("stdin_ok")
+        }),
+        "events: {events:?}"
+    );
+}
+
+#[test]
+fn stdin_is_closed_when_the_target_does_not_read_it() {
+    const LEN: usize = 256 * 1024;
+    let trace = trace_case(
+        PathBuf::from(env!("CARGO_BIN_EXE_file_rw")).as_path(),
+        &stdin_case(
+            &[],
+            "x".repeat(LEN),
+            vec![InputFile {
+                path: "in.txt".into(),
+                contents: "hi".into(),
+            }],
+        ),
+    )
+    .unwrap();
+    let events = normalize(&trace).events;
+    assert!(
+        events.contains(&Event::FileRead {
+            path: PathBuf::from("in.txt")
+        }),
+        "events: {events:?}"
+    );
+    assert!(
+        events.contains(&Event::FileWrite {
+            path: PathBuf::from("out.txt")
         }),
         "events: {events:?}"
     );

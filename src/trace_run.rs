@@ -158,8 +158,19 @@ fn spawn_and_trace(
             if null_fd >= 0 {
                 unsafe { libc::close(null_fd) };
             }
-            let syscalls = follow(child, binary, stdin_write, case.stdin.as_deref())?;
-            Ok((child.as_raw(), syscalls))
+            // Feed stdin from a thread. Writing it inline while the tracee is
+            // stopped fills the pipe buffer and blocks before it can resume.
+            let writer = case.stdin.clone().map(|text| {
+                thread::spawn(move || {
+                    let _ = write_fd(stdin_write, text.as_bytes());
+                    unsafe { libc::close(stdin_write) };
+                })
+            });
+            let result = follow(child, binary);
+            if let Some(handle) = writer {
+                let _ = handle.join();
+            }
+            Ok((child.as_raw(), result?))
         }
     }
 }
@@ -213,18 +224,12 @@ fn run_child(
     unsafe { libc::_exit(127) }
 }
 
-fn follow(
-    root: Pid,
-    target: &Path,
-    stdin_write: i32,
-    stdin: Option<&str>,
-) -> Result<Vec<RawSyscall>> {
+fn follow(root: Pid, target: &Path) -> Result<Vec<RawSyscall>> {
     let mut alive = HashSet::from([root.as_raw()]);
     let mut recording = HashSet::new();
     let mut expecting_exit: HashMap<i32, bool> = HashMap::new();
     let mut pending_exec: HashMap<i32, RawSyscall> = HashMap::new();
     let mut syscalls = Vec::new();
-    let mut stdin_pending = stdin_write >= 0;
     let mut steps = 0u32;
 
     loop {
@@ -263,13 +268,6 @@ fn follow(
             WaitStatus::Stopped(pid, sig) => {
                 alive.insert(pid.as_raw());
                 let _ = ptrace::setoptions(pid, OPTIONS);
-                if stdin_pending && pid == root && sig == Signal::SIGSTOP {
-                    if let Some(text) = stdin {
-                        write_fd(stdin_write, text.as_bytes())?;
-                    }
-                    unsafe { libc::close(stdin_write) };
-                    stdin_pending = false;
-                }
                 let deliver = if sig == Signal::SIGSTOP || sig == Signal::SIGTRAP {
                     None
                 } else {
@@ -279,9 +277,6 @@ fn follow(
             }
             _ => {}
         }
-    }
-    if stdin_pending {
-        unsafe { libc::close(stdin_write) };
     }
     Ok(syscalls)
 }
