@@ -477,7 +477,7 @@ fn wrapper_argv(
             "bwrap".to_string(),
             "--unshare-net".to_string(),
             "--die-with-parent".to_string(),
-            "--bind".to_string(),
+            "--ro-bind".to_string(),
             "/".to_string(),
             "/".to_string(),
             "--bind".to_string(),
@@ -842,6 +842,27 @@ fn read_sockaddr(mem: &dyn TraceMem, addr: u64, len: u64) -> Option<String> {
 mod tests {
     use super::*;
     use crate::tracer::CLONE_FILES;
+
+    #[test]
+    fn bwrap_mounts_the_host_read_only() {
+        let case = InputCase {
+            name: "mounts".into(),
+            argv: vec![],
+            env: Default::default(),
+            stdin: None,
+            files: vec![],
+        };
+        let argv = wrapper_argv(
+            SandboxBackend::Bwrap,
+            Path::new("/work"),
+            Path::new("/bin/true"),
+            &case,
+        );
+        let has = |a: &str, b: &str| argv.windows(2).any(|pair| pair[0] == a && pair[1] == b);
+        assert!(has("--ro-bind", "/"), "argv: {argv:?}");
+        assert!(!has("--bind", "/"), "argv: {argv:?}");
+        assert!(has("--bind", "/work"), "argv: {argv:?}");
+    }
 
     fn mem_with(base: u64, data: &[u8]) -> MapMem {
         MapMem {
