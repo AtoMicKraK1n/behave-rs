@@ -12,6 +12,7 @@ use std::io::ErrorKind;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::OnceLock;
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -61,7 +62,7 @@ pub fn trace_case_with_timeout(
     let binary = binary
         .canonicalize()
         .with_context(|| format!("target {}", binary.display()))?;
-    let backend = select_backend(bwrap_runs());
+    let backend = select_backend(bwrap_works());
     let work = temp_dir()?;
     let _cleanup = Cleanup(work.clone());
     for file in &case.files {
@@ -74,14 +75,25 @@ pub fn trace_case_with_timeout(
     })
 }
 
-fn bwrap_runs() -> bool {
-    Command::new("bwrap")
-        .arg("--version")
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
-        .map(|status| status.success())
-        .unwrap_or(false)
+fn bwrap_works() -> bool {
+    static BWRAP_WORKS: OnceLock<bool> = OnceLock::new();
+    *BWRAP_WORKS.get_or_init(|| {
+        Command::new("bwrap")
+            .args([
+                "--unshare-net",
+                "--die-with-parent",
+                "--ro-bind",
+                "/",
+                "/",
+                "--",
+                "/bin/true",
+            ])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .map(|status| status.success())
+            .unwrap_or(false)
+    })
 }
 
 fn temp_dir() -> Result<PathBuf> {
